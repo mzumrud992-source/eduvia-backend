@@ -5,7 +5,7 @@ import User from "../models/User";
 const router = Router();
 
 const PUBLIC_FIELDS =
-  "name subject university degree experience price city lessonFormat";
+  "name subject university degree experience price city lessonFormat photo";
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 

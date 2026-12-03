@@ -3,6 +3,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import User from "../models/User";
 import { verifyToken, AuthRequest } from "../middleware/auth";
+import { isValidPhoto } from "../utils/photo";
 
 const router = Router();
 
@@ -12,13 +13,33 @@ const createToken = (id: string, role: string) =>
 router.post("/register", async (req: Request, res: Response) => {
   try {
     const {
-      role, name, email, phone, password,
-      school, grade, parentName, parentPhone,
-      subject, university, degree, experience, price, city, lessonFormat,
+      role,
+      name,
+      email,
+      phone,
+      password,
+      school,
+      grade,
+      parentName,
+      parentPhone,
+      subject,
+      university,
+      degree,
+      experience,
+      price,
+      city,
+      lessonFormat,
+      photo,
     } = req.body;
 
     if (role !== "student" && role !== "teacher") {
       res.status(400).json({ message: "Rol düzgün deyil" });
+      return;
+    }
+    if (photo && (role !== "teacher" || !isValidPhoto(photo))) {
+      res
+        .status(400)
+        .json({ message: "Şəkil düzgün deyil və ya çox böyükdür" });
       return;
     }
     if (!name || !email || !phone || !password || password.length < 8) {
@@ -35,14 +56,33 @@ router.post("/register", async (req: Request, res: Response) => {
     const hashed = await bcrypt.hash(password, 10);
 
     const user = await User.create({
-      role, name, email, phone, password: hashed,
-      school, grade, parentName, parentPhone,
-      subject, university, degree, experience, price, city, lessonFormat,
+      role,
+      name,
+      email,
+      phone,
+      password: hashed,
+      school,
+      grade,
+      parentName,
+      parentPhone,
+      subject,
+      university,
+      degree,
+      experience,
+      price,
+      city,
+      lessonFormat,
+      photo: photo || undefined,
     });
 
     res.status(201).json({
       token: createToken(user.id, user.role),
-      user: { id: user.id, name: user.name, email: user.email, role: user.role },
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
     });
   } catch (err) {
     console.error(err);
@@ -64,7 +104,12 @@ router.post("/login", async (req: Request, res: Response) => {
 
     res.json({
       token: createToken(user.id, user.role),
-      user: { id: user.id, name: user.name, email: user.email, role: user.role },
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
     });
   } catch (err) {
     console.error(err);
@@ -73,7 +118,9 @@ router.post("/login", async (req: Request, res: Response) => {
 });
 
 router.get("/me", verifyToken, async (req: Request, res: Response) => {
-  const user = await User.findById((req as AuthRequest).user?.id).select("-password");
+  const user = await User.findById((req as AuthRequest).user?.id).select(
+    "-password",
+  );
   res.json(user);
 });
 
