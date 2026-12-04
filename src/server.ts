@@ -15,6 +15,7 @@ app.use(cors({ origin: process.env.CLIENT_URL }));
 app.use(express.json({ limit: "300kb" }));
 app.use("/api/auth", authRoutes);
 app.use("/api/teachers", teacherRoutes);
+app.use("/api/admin", adminRoutes);
 app.use("/api/profile", profileRoutes);
 
 app.get("/api/health", (_req, res) => {
