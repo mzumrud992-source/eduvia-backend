@@ -1,6 +1,7 @@
 import { Router, Request, Response } from "express";
 import mongoose from "mongoose";
 import User from "../models/User";
+import { verifyToken, AuthRequest } from "../middleware/auth";
 
 const router = Router();
 
@@ -27,6 +28,33 @@ router.get("/", async (req: Request, res: Response) => {
 
   const teachers = await User.find(filter).select(PUBLIC_FIELDS).sort({ price: 1 });
   res.json(teachers);
+});
+
+router.get("/:id/contact", verifyToken, async (req: Request, res: Response) => {
+  const auth = (req as AuthRequest).user;
+
+  if (auth?.role !== "student" && auth?.role !== "admin") {
+    res.status(403).json({ message: "Əlaqə məlumatı yalnız şagirdlər üçün açıqdır" });
+    return;
+  }
+
+  const id = String(req.params.id);
+
+  if (!mongoose.isValidObjectId(id)) {
+    res.status(400).json({ message: "ID düzgün deyil" });
+    return;
+  }
+
+  const teacher = await User.findOne({ _id: id, role: "teacher", approved: true }).select(
+    "phone email"
+  );
+
+  if (!teacher) {
+    res.status(404).json({ message: "Müəllim tapılmadı" });
+    return;
+  }
+
+  res.json({ phone: teacher.phone, email: teacher.email });
 });
 
 router.get("/:id", async (req: Request, res: Response) => {
